@@ -1,0 +1,28 @@
+name: build
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: |
+          unzip basefinder-build.zip -d mine
+          curl -L -o t.zip https://github.com/MeteorDevelopment/meteor-addon-template/archive/6b0dbef.zip
+          unzip t.zip
+          mv meteor-addon-template-* work
+          cd work/src/main/java/com/example/addon
+          rm -rf commands hud modules
+          cd $GITHUB_WORKSPACE
+          cp -r mine/src/. work/src/
+          cd work
+          chmod +x gradlew
+          ./gradlew build
+          cp $(ls build/libs/*.jar | grep -v sources | head -n1) ../basefinder.jar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: basefinder
+          path: basefinder.jar
